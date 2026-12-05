@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SpecVault</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --text: #1a202c;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: #e2e8f0;
+      --shadow: 0 2px 8px rgba(0,0,0,0.06);
+      --radius: 12px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #334155;
+      --shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 85px; transition: background 0.2s, color 0.2s;
+    }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 16px; position: sticky; top: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: var(--shadow);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--primary); }
+    .header-actions { display: flex; gap: 8px; }
+    button {
+      cursor: pointer; border: none; border-radius: 8px; padding: 8px 12px;
+      font-size: 0.85rem; font-weight: 600; transition: 0.15s;
+      background: var(--surface-2); color: var(--text);
+    }
+    button.primary { background: var(--primary); color: #fff; }
+    button.success { background: var(--success); color: #fff; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.sm { padding: 5px 9px; font-size: 0.78rem; }
+
+    .container { max-width: 800px; margin: 0 auto; padding: 14px; }
+    .tabs {
+      display: flex; gap: 6px; margin-bottom: 14px;
+      background: var(--surface); padding: 6px; border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .tab { flex: 1; text-align: center; padding: 9px 6px; border-radius: 8px; background: transparent; color: var(--text-muted); font-size: 0.85rem; }
+    .tab.active { background: var(--primary); color: #fff; }
+
+    .search-box { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 0.92rem;
+    }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .chip {
+      white-space: nowrap; padding: 6px 12px; border-radius: 20px;
+      background: var(--surface); border: 1px solid var(--border); font-size: 0.8rem;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .card-title { font-weight: 700; font-size: 1rem; margin: 0 0 4px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      background: var(--surface-2); color: var(--primary);
+    }
+    .badge.pdf { background: #fee2e2; color: #b91c1c; }
+    .badge.word { background: #dbeafe; color: #1d4ed8; }
+    .badge.img { background: #dcfce7; color: #15803d; }
+    .meta { font-size: 0.8rem; color: var(--text-muted); margin: 4px 0; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+    .ref-list { margin-top: 10px; background: var(--surface-2); border-radius: 8px; padding: 10px; }
+    .ref-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem;
+    }
+    .ref-item:last-child { border-bottom: none; }
+
+    .fab {
+      position: fixed; bottom: 20px; inset-inline-end: 20px;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--primary); color: #fff; font-size: 1.6rem;
+      box-shadow: 0 4px 14px rgba(37,99,235,0.4); z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center;
+      padding: 14px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius);
+      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      padding: 18px; border: 1px solid var(--border);
+    }
+    .modal h2 { margin-top: 0; font-size: 1.1rem; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .viewer-img { max-width: 100%; max-height: 65vh; display: block; margin: 0 auto; border-radius: 8px; }
+    .empty { text-align: center; color: var(--text-muted); padding: 30px 10px; font-size: 0.9rem; }
+    .toast {
+      position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; padding: 8px 16px; border-radius: 20px;
+      font-size: 0.82rem; z-index: 100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1 id="appTitle">SpecVault | خزنة الكتالوجات</h1>
+  <div class="header-actions">
+    <button onclick="toggleLang()" id="langBtn">EN</button>
+    <button onclick="toggleTheme()" id="themeBtn">🌙</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" id="tabDocsBtn" onclick="switchTab('docs')">الملفات والكتالوجات</button>
+    <button class="tab" id="tabBrandsBtn" onclick="switchTab('brands')">الشركات والمراجع</button>
+  </div>
+
+  <!-- DOCS VIEW -->
+  <div id="viewDocs">
+    <div class="search-box">
+      <input type="text" id="searchInput" oninput="renderDocs()" placeholder="بحث بالاسم، الموديل، أو الكلمات المفتاحية..." />
+      <div class="chips" id="brandFilterChips"></div>
+      <div class="chips" id="typeFilterChips">
+        <button class="chip active" data-type="ALL" onclick="setTypeFilter('ALL', this)">الكل</button>
+        <button class="chip" data-type="PDF" onclick="setTypeFilter('PDF', this)">PDF</button>
+        <button class="chip" data-type="WORD" onclick="setTypeFilter('WORD', this)">Word</button>
+        <button class="chip" data-type="IMAGE" onclick="setTypeFilter('IMAGE', this)">صور / مخططات</button>
+      </div>
+    </div>
+    <div id="docsList"></div>
+  </div>
+
+  <!-- BRANDS VIEW -->
+  <div id="viewBrands" style="display:none;">
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <input type="text" id="newBrandInput" placeholder="اسم الشركة المصنعة / البراند الجديد..." />
+      <button class="primary" onclick="addBrand()" id="addBrandBtn">+ إضافة</button>
+    </div>
+    <div id="brandsList"></div>
+  </div>
+</div>
+
+<button class="fab" onclick="openDocModal()">+</button>
+<div class="toast" id="toast"></div>
+
+<!-- ADD/EDIT DOC MODAL -->
+<div class="modal-backdrop" id="docModal">
+  <div class="modal">
+    <h2 id="docModalTitle">إضافة ملف / كتالوج جديد</h2>
+    <input type="hidden" id="editDocId" />
+    <div class="form-group">
+      <label id="lblDocTitle">عنوان الملف / اسم المعدة *</label>
+      <input type="text" id="docTitle" required />
+    </div>
+    <div class="form-group">
+      <label id="lblDocBrand">الشركة المصنعة (البراند) *</label>
+      <select id="docBrand"></select>
+    </div>
+    <div class="form-group">
+      <label id="lblDocModel">الموديل / الكود المرجعي</label>
+      <input type="text" id="docModel" placeholder="e.g. GLD 145 / MX25-BFD" />
+    </div>
+    <div class="form-group">
+      <label id="lblDocFile">اختر الملف (PDF, Word, Image)</label>
+      <input type="file" id="docFile" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" />
+      <small class="meta" id="currentFileHint"></small>
+    </div>
+    <div class="form-group">
+      <label id="lblDocCamera">أو التقط صورة بالكاميرا مباشرة (Nameplate / مخطط)</label>
+      <input type="file" id="docCamera" accept="image/*" capture="environment" onchange="handleCameraSelect(this)" />
+    </div>
+    <div class="form-group">
+      <label id="lblDocNotes">ملاحظات فنية / كلمات بحث</label>
+      <textarea id="docNotes" rows="3"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('docModal')" id="cancelDocBtn">إلغاء</button>
+      <button class="primary" onclick="saveDoc()" id="saveDocBtn">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT BRAND MODAL -->
+<div class="modal-backdrop" id="editBrandModal">
+  <div class="modal">
+    <h2 id="editBrandTitle">تعديل اسم الشركة المصنعة</h2>
+    <input type="hidden" id="editBrandId" />
+    <div class="form-group">
+      <label id="lblBrandName">اسم الشركة الجديد</label>
+      <input type="text" id="editBrandNameInput" />
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('editBrandModal')" id="cancelBrandBtn">إلغاء</button>
+      <button class="primary" onclick="saveEditedBrand()" id="saveBrandBtn">حفظ التعديل</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE REFERENCE LIST MODAL -->
+<div class="modal-backdrop" id="refModal">
+  <div class="modal">
+    <h2 id="refModalTitle">قائمة المراجع (Reference List)</h2>
+    <input type="hidden" id="refBrandId" />
+    <input type="hidden" id="editRefId" />
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+      <input type="text" id="refCodeInput" placeholder="الكود / الموديل المرجعي (مثال: REF-01)" />
+      <input type="text" id="refDescInput" placeholder="الوصف أو البيان المرجعي..." />
+      <button class="primary" onclick="saveRefItem()" id="saveRefBtn">+ إضافة / تحديث مرجع</button>
+    </div>
+    <div id="modalRefList" class="ref-list"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('refModal')" id="closeRefBtn">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMAGE PREVIEW MODAL -->
+<div class="modal-backdrop" id="viewerModal">
+  <div class="modal" style="max-width:760px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 id="viewerTitle" style="margin:0;">معاينة الصورة</h2>
+      <button onclick="closeViewer()">✕</button>
+    </div>
+    <div id="viewerContent"></div>
+  </div>
+</div>
+
+<script>
+  let lang = localStorage.getItem('sv_lang') || 'ar';
+  let theme = localStorage.getItem('sv_theme') || 'light';
+
+  const i18n = {
+    ar: {
+      appTitle: 'SpecVault | خزنة الكتالوجات',
+      tabDocs: 'الملفات والكتالوجات',
+      tabBrands: 'الشركات والمراجع',
+      searchPlaceholder: 'بحث بالاسم، الموديل، أو الكلمات المفتاحية...',
+      all: 'الكل',
+      images: 'صور / مخططات',
+      newBrandPlaceholder: 'اسم الشركة المصنعة / البراند الجديد...',
+      add: '+ إضافة',
+      editBrand: 'تعديل الاسم',
+      refsBtn: 'قائمة المراجع',
+      delete: 'حذف',
+      open: 'فتح الملف',
+      share: 'مشاركة',
+      edit: 'تعديل',
+      copied: 'تم النسخ للحافظة ✓',
+      noDocs: 'لا توجد ملفات مطابقة. اضغط على + لإضافة كتالوج أو ملف.',
+      noBrands: 'لم يتم إضافة شركات مصنعة بعد.',
+      docModalAdd: 'إضافة ملف / كتالوج جديد',
+      docModalEdit: 'تعديل بيانات الملف',
+      lblDocTitle: 'عنوان الملف / اسم المعدة *',
+      lblDocBrand: 'الشركة المصنعة (البراند) *',
+      lblDocModel: 'الموديل / الكود المرجعي',
+      lblDocFile: 'اختر الملف (PDF, Word, Image)',
+      lblDocCamera: 'أو التقط صورة بالكاميرا مباشرة',
+      lblDocNotes: 'ملاحظات فنية / كلمات بحث',
+      cancel: 'إلغاء',
+      save: 'حفظ',
+      close: 'إغلاق',
+      refTitle: 'قائمة المراجع للشركة:',
+      refCodePh: 'الكود / الموديل المرجعي',
+      refDescPh: 'الوصف أو البيان المرجعي...',
+      saveRef: '+ إضافة / تحديث مرجع',
+      noRefs: 'لا توجد مراجع مسجلة لهذه الشركة.',
+      confirmDel: 'هل أنت متأكد من الحذف؟',
+      alertBrandFirst: 'يرجى إضافة شركة مصنعة أولاً من تبويب (الشركات والمراجع).'
+    },
+    en: {
+      appTitle: 'SpecVault | Technical Docs',
+      tabDocs: 'Catalogs & Files',
+      tabBrands: 'Brands & References',
+      searchPlaceholder: 'Search by title, model, or notes...',
+      all: 'All',
+      images: 'Images / Diagrams',
+      newBrandPlaceholder: 'New Manufacturer / Brand name...',
+      add: '+ Add',
+      editBrand: 'Rename',
+      refsBtn: 'Reference List',
+      delete: 'Delete',
+      open: 'Open File',
+      share: 'Share',
+      edit: 'Edit',
+      copied: 'Copied to clipboard ✓',
+      noDocs: 'No matching files. Tap + to add a catalog or document.',
+      noBrands: 'No brands added yet.',
+      docModalAdd: 'Add New File / Catalog',
+      docModalEdit: 'Edit File Details',
+      lblDocTitle: 'Document Title / Equipment *',
+      lblDocBrand: 'Manufacturer (Brand) *',
+      lblDocModel: 'Model / Reference Code',
+      lblDocFile: 'Select File (PDF, Word, Image)',
+      lblDocCamera: 'Or Capture Photo via Camera',
+      lblDocNotes: 'Technical Notes / Keywords',
+      cancel: 'Cancel',
+      save: 'Save',
+      close: 'Close',
+      refTitle: 'Reference List for:',
+      refCodePh: 'Reference Code / Model',
+      refDescPh: 'Description or technical note...',
+      saveRef: '+ Add / Update Reference',
+      noRefs: 'No references added for this brand.',
+      confirmDel: 'Are you sure you want to delete this?',
+      alertBrandFirst: 'Please add a Brand first in the (Brands & References) tab.'
+    }
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2000);
+  }
+
+  function copyText(txt) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(txt);
+      showToast(i18n[lang].copied);
+    }
+  }
+
+  function applySettings() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.setAttribute('data-theme', theme);
+    document.getElementById('langBtn').textContent = lang === 'ar' ? 'EN' : 'عربي';
+    document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+
+    const t = i18n[lang];
+    document.getElementById('appTitle').textContent = t.appTitle;
+    document.getElementById('tabDocsBtn').textContent = t.tabDocs;
+    document.getElementById('tabBrandsBtn').textContent = t.tabBrands;
+    document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+    document.querySelector('[data-type="ALL"]').textContent = t.all;
+    document.querySelector('[data-type="IMAGE"]').textContent = t.images;
+    document.getElementById('newBrandInput').placeholder = t.newBrandPlaceholder;
+    document.getElementById('addBrandBtn').textContent = t.add;
+    document.getElementById('lblDocTitle').textContent = t.lblDocTitle;
+    document.getElementById('lblDocBrand').textContent = t.lblDocBrand;
+    document.getElementById('lblDocModel').textContent = t.lblDocModel;
+    document.getElementById('lblDocFile').textContent = t.lblDocFile;
+    document.getElementById('lblDocCamera').textContent = t.lblDocCamera;
+    document.getElementById('lblDocNotes').textContent = t.lblDocNotes;
+    document.getElementById('cancelDocBtn').textContent = t.cancel;
+    document.getElementById('saveDocBtn').textContent = t.save;
+    document.getElementById('cancelBrandBtn').textContent = t.cancel;
+    document.getElementById('saveBrandBtn').textContent = t.save;
+    document.getElementById('closeRefBtn').textContent = t.close;
+    document.getElementById('refCodeInput').placeholder = t.refCodePh;
+    document.getElementById('refDescInput').placeholder = t.refDescPh;
+    document.getElementById('saveRefBtn').textContent = t.saveRef;
+  }
+
+  function toggleLang() {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('sv_lang', lang);
+    applySettings();
+    renderAll();
+  }
+
+  function toggleTheme() {
+    theme = theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('sv_theme', theme);
+    applySettings();
+  }
+
+  let db;
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('SpecVaultDB', 1);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains('brands')) d.createObjectStore('brands', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('docs')) d.createObjectStore('docs', { keyPath: 'id' });
+      };
+      req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+      req.onerror = (e) => reject(e);
+    });
+  }
+
+  function dbGetAll(store) {
+    return new Promise((resolve) => {
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+    });
+  }
+
+  function dbPut(store, item) {
+    return new Promise((resolve) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(item);
+      tx.oncomplete = () => resolve();
+    });
+  }
+
+  function dbDelete(store, id) {
+    return new Promise((resolve) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(id);
+      tx.oncomplete = () => resolve();
+    });
+  }
+
+  let brands = [];
+  let docs = [];
+  let selectedBrandFilter = 'ALL';
+  let selectedTypeFilter = 'ALL';
+  let currentViewerUrl = null;
+  let capturedCameraFile = null;
+
+  async function loadData() {
+    brands = await dbGetAll('brands');
+    docs = await dbGetAll('docs');
+    renderAll();
+  }
+
+  function renderAll() {
+    renderBrandChips();
+    renderDocs();
+    renderBrands();
+  }
+
+  function switchTab(tab) {
+    document.getElementById('viewDocs').style.display = tab === 'docs' ? 'block' : 'none';
+    document.getElementById('viewBrands').style.display = tab === 'brands' ? 'block' : 'none';
+    document.getElementById('tabDocsBtn').classList.toggle('active', tab === 'docs');
+    document.getElementById('tabBrandsBtn').classList.toggle('active', tab === 'brands');
+  }
+
+  async function addBrand() {
+    const input = document.getElementById('newBrandInput');
+    const name = input.value.trim();
+    if (!name) return;
+    await dbPut('brands', { id: 'br_' + Date.now(), name, references: [] });
+    input.value = '';
+    await loadData();
+  }
+
+  function openEditBrandModal(id) {
+    const b = brands.find(x => x.id === id);
+    if (!b) return;
+    document.getElementById('editBrandId').value = b.id;
+    document.getElementById('editBrandNameInput').value = b.name;
+    document.getElementById('editBrandModal').classList.add('open');
+  }
+
+  async function saveEditedBrand() {
+    const id = document.getElementById('editBrandId').value;
+    const newName = document.getElementById('editBrandNameInput').value.trim();
+    if (!newName) return;
+    const b = brands.find(x => x.id === id);
+    if (b) {
+      b.name = newName;
+      await dbPut('brands', b);
+      closeModal('editBrandModal');
+      await loadData();
+    }
+  }
+
+  async function deleteBrand(id) {
+    if (!confirm(i18n[lang].confirmDel)) return;
+    await dbDelete('brands', id);
+    if (selectedBrandFilter === id) selectedBrandFilter = 'ALL';
+    await loadData();
+  }
+
+  function openRefModal(brandId) {
+    const b = brands.find(x => x.id === brandId);
+    if (!b) return;
+    document.getElementById('refBrandId').value = brandId;
+    document.getElementById('editRefId').value = '';
+    document.getElementById('refCodeInput').value = '';
+    document.getElementById('refDescInput').value = '';
+    document.getElementById('refModalTitle').textContent = `${i18n[lang].refTitle} ${b.name}`;
+    renderModalRefs(b);
+    document.getElementById('refModal').classList.add('open');
+  }
+
+  function renderModalRefs(brand) {
+    const list = document.getElementById('modalRefList');
+    const refs = brand.references || [];
+    if (!refs.length) {
+      list.innerHTML = `<div class="meta">${i18n[lang].noRefs}</div>`;
+      return;
+    }
+    list.innerHTML = refs.map(r => `
+      <div class="ref-item">
+        <div>
+          <strong>${escapeHtml(r.code)}</strong> - <span>${escapeHtml(r.desc)}</span>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="sm" onclick="copyText('${escapeHtml(r.code + ' - ' + r.desc)}')">📋</button>
+          <button class="sm" onclick="editRefItem('${brand.id}', '${r.id}')">✏️</button>
+          <button class="sm danger" onclick="deleteRefItem('${brand.id}', '${r.id}')">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function editRefItem(brandId, refId) {
+    const b = brands.find(x => x.id === brandId);
+    const r = (b.references || []).find(x => x.id === refId);
+    if (!r) return;
+    document.getElementById('editRefId').value = r.id;
+    document.getElementById('refCodeInput').value = r.code;
+    document.getElementById('refDescInput').value = r.desc;
+  }
+
+  async function saveRefItem() {
+    const brandId = document.getElementById('refBrandId').value;
+    const editRefId = document.getElementById('editRefId').value;
+    const code = document.getElementById('refCodeInput').value.trim();
+    const desc = document.getElementById('refDescInput').value.trim();
+    if (!code && !desc) return;
+
+    const b = brands.find(x => x.id === brandId);
+    b.references = b.references || [];
+
+    if (editRefId) {
+      const idx = b.references.findIndex(x => x.id === editRefId);
+      if (idx > -1) b.references[idx] = { id: editRefId, code, desc };
+    } else {
+      b.references.push({ id: 'ref_' + Date.now(), code, desc });
+    }
+
+    await dbPut('brands', b);
+    document.getElementById('editRefId').value = '';
+    document.getElementById('refCodeInput').value = '';
+    document.getElementById('refDescInput').value = '';
+    renderModalRefs(b);
+    renderBrands();
+  }
+
+  async function deleteRefItem(brandId, refId) {
+    const b = brands.find(x => x.id === brandId);
+    b.references = (b.references || []).filter(x => x.id !== refId);
+    await dbPut('brands', b);
+    renderModalRefs(b);
+    renderBrands();
+  }
+
+  function renderBrands() {
+    const container = document.getElementById('brandsList');
+    const t = i18n[lang];
+    if (!brands.length) {
+      container.innerHTML = `<div class="empty">${t.noBrands}</div>`;
+      return;
+    }
+    container.innerHTML = brands.map(b => {
+      const refs = b.references || [];
+      const count = docs.filter(d => d.brandId === b.id).length;
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">${escapeHtml(b.name)}</div>
+              <div class="meta">Docs: ${count} | Refs: ${refs.length}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="sm" onclick="openEditBrandModal('${b.id}')">${t.editBrand}</button>
+              <button class="sm primary" onclick="openRefModal('${b.id}')">${t.refsBtn}</button>
+              <button class="sm danger" onclick="deleteBrand('${b.id}')">🗑️</button>
+            </div>
+          </div>
+          ${refs.length ? `
+            <div class="ref-list">
+              ${refs.map(r => `
+                <div class="ref-item">
+                  <span><strong>${escapeHtml(r.code)}</strong>: ${escapeHtml(r.desc)}</span>
+                  <button class="sm" onclick="copyText('${escapeHtml(r.code + ' - ' + r.desc)}')">📋</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderBrandChips() {
+    const container = document.getElementById('brandFilterChips');
+    let html = `<button class="chip ${selectedBrandFilter === 'ALL' ? 'active' : ''}" onclick="setBrandFilter('ALL')">${i18n[lang].all}</button>`;
+    brands.forEach(b => {
+      html += `<button class="chip ${selectedBrandFilter === b.id ? 'active' : ''}" onclick="setBrandFilter('${b.id}')">${escapeHtml(b.name)}</button>`;
+    });
+    container.innerHTML = html;
+  }
+
+  function setBrandFilter(id) {
+    selectedBrandFilter = id;
+    renderBrandChips();
+    renderDocs();
+  }
+
+  function setTypeFilter(type, btn) {
+    selectedTypeFilter = type;
+    document.querySelectorAll('#typeFilterChips .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderDocs();
+  }
+
+  function handleCameraSelect(input) {
+    if (input.files && input.files[0]) {
+      capturedCameraFile = input.files[0];
+      document.getElementById('currentFileHint').textContent = `Camera: ${capturedCameraFile.name}`;
+    }
+  }
+
+  function detectFileCategory(file) {
+    if (!file) return 'OTHER';
+    const name = file.name.toLowerCase();
+    const type = (file.type || '').toLowerCase();
+    if (type.includes('pdf') || name.endsWith('.pdf')) return 'PDF';
+    if (name.endsWith('.doc') || name.endsWith('.docx') || type.includes('word')) return 'WORD';
+    if (type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)$/.test(name)) return 'IMAGE';
+    return 'OTHER';
+  }
+
+  function openDocModal(docId = null) {
+    if (!brands.length) {
+      alert(i18n[lang].alertBrandFirst);
+      switchTab('brands');
+      return;
+    }
+    capturedCameraFile = null;
+    const sel = document.getElementById('docBrand');
+    sel.innerHTML = brands.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+    document.getElementById('editDocId').value = docId || '';
+    document.getElementById('docFile').value = '';
+    document.getElementById('docCamera').value = '';
+
+    if (docId) {
+      const d = docs.find(x => x.id === docId);
+      document.getElementById('docModalTitle').textContent = i18n[lang].docModalEdit;
+      document.getElementById('docTitle').value = d.title;
+      document.getElementById('docBrand').value = d.brandId;
+      document.getElementById('docModel').value = d.model || '';
+      document.getElementById('docNotes').value = d.notes || '';
+      document.getElementById('currentFileHint').textContent = d.fileName ? `Current: ${d.fileName}` : '';
+    } else {
+      document.getElementById('docModalTitle').textContent = i18n[lang].docModalAdd;
+      document.getElementById('docTitle').value = '';
+      document.getElementById('docModel').value = '';
+      document.getElementById('docNotes').value = '';
+      document.getElementById('currentFileHint').textContent = '';
+    }
+    document.getElementById('docModal').classList.add('open');
+  }
+
+  async function saveDoc() {
+    const id = document.getElementById('editDocId').value;
+    const title = document.getElementById('docTitle').value.trim();
+    const brandId = document.getElementById('docBrand').value;
+    const model = document.getElementById('docModel').value.trim();
+    const notes = document.getElementById('docNotes').value.trim();
+    const file = document.getElementById('docFile').files[0] || capturedCameraFile;
+
+    if (!title || !brandId) return;
+
+    let existing = id ? docs.find(x => x.id === id) : null;
+    let fileBlob = existing ? existing.fileBlob : null;
+    let fileName = existing ? existing.fileName : '';
+    let fileType = existing ? existing.fileType : '';
+    let category = existing ? existing.category : 'OTHER';
+
+    if (file) {
+      fileBlob = file;
+      fileName = file.name || `photo_${Date.now()}.jpg`;
+      fileType = file.type || 'image/jpeg';
+      category = detectFileCategory(file);
+    }
+
+    await dbPut('docs', {
+      id: id || 'doc_' + Date.now(),
+      title, brandId, model, notes,
+      fileName, fileType, category, fileBlob,
+      updatedAt: new Date().toLocaleDateString()
+    });
+
+    closeModal('docModal');
+    await loadData();
+  }
+
+  async function deleteDoc(id) {
+    if (!confirm(i18n[lang].confirmDel)) return;
+    await dbDelete('docs', id);
+    await loadData();
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result.split(',')[1]);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function openNativeOrWebFile(docId, mode = 'open') {
+    const d = docs.find(x => x.id === docId);
+    if (!d || !d.fileBlob) return;
+
+    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+      try {
+        const { Filesystem } = window.Capacitor.Plugins;
+        const base64Data = await blobToBase64(d.fileBlob);
+        const safeName = `${Date.now()}_${d.fileName || 'file'}`;
+        const saved = await Filesystem.writeFile({
+          path: safeName,
+          data: base64Data,
+          directory: 'CACHE'
+        });
+
+        if (mode === 'share' && window.Capacitor.Plugins.Share) {
+          await window.Capacitor.Plugins.Share.share({
+            title: d.title,
+            url: saved.uri
+          });
+        } else if (window.Capacitor.Plugins.FileOpener) {
+          await window.Capacitor.Plugins.FileOpener.open({
+            filePath: saved.uri,
+            contentType: d.fileType || 'application/pdf'
+          });
+        }
+        return;
+      } catch (err) {
+        alert('Error opening file: ' + err.message);
+      }
+    }
+
+    if (currentViewerUrl) URL.revokeObjectURL(currentViewerUrl);
+    currentViewerUrl = URL.createObjectURL(d.fileBlob);
+
+    if (d.category === 'IMAGE') {
+      document.getElementById('viewerTitle').textContent = d.title;
+      document.getElementById('viewerContent').innerHTML = `<img src="${currentViewerUrl}" class="viewer-img" />`;
+      document.getElementById('viewerModal').classList.add('open');
+    } else {
+      window.open(currentViewerUrl, '_blank');
+    }
+  }
+
+  function closeViewer() {
+    if (currentViewerUrl) {
+      URL.revokeObjectURL(currentViewerUrl);
+      currentViewerUrl = null;
+    }
+    closeModal('viewerModal');
+  }
+
+  function renderDocs() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    const container = document.getElementById('docsList');
+    const t = i18n[lang];
+
+    const filtered = docs.filter(d => {
+      const brand = brands.find(b => b.id === d.brandId);
+      const brandName = brand ? brand.name.toLowerCase() : '';
+      const matchBrand = selectedBrandFilter === 'ALL' || d.brandId === selectedBrandFilter;
+      const matchType = selectedTypeFilter === 'ALL' || d.category === selectedTypeFilter;
+      const matchSearch = !q ||
+        d.title.toLowerCase().includes(q) ||
+        (d.model && d.model.toLowerCase().includes(q)) ||
+        (d.notes && d.notes.toLowerCase().includes(q)) ||
+        brandName.includes(q);
+      return matchBrand && matchType && matchSearch;
+    });
+
+    if (!filtered.length) {
+      container.innerHTML = `<div class="empty">${t.noDocs}</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(d => {
+      const brand = brands.find(b => b.id === d.brandId);
+      const badgeClass = d.category === 'PDF' ? 'pdf' : d.category === 'WORD' ? 'word' : d.category === 'IMAGE' ? 'img' : '';
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">${escapeHtml(d.title)}</div>
+              <div class="meta"><strong>${brand ? escapeHtml(brand.name) : '-'}</strong> ${d.model ? '• ' + escapeHtml(d.model) : ''}</div>
+            </div>
+            <span class="badge ${badgeClass}">${d.category}</span>
+          </div>
+          ${d.notes ? `<div class="meta">${escapeHtml(d.notes)}</div>` : ''}
+          ${d.fileName ? `<div class="meta">📎 ${escapeHtml(d.fileName)}</div>` : ''}
+          <div class="card-actions">
+            ${d.fileBlob ? `<button class="sm primary" onclick="openNativeOrWebFile('${d.id}', 'open')">${t.open}</button>` : ''}
+            ${d.fileBlob ? `<button class="sm success" onclick="openNativeOrWebFile('${d.id}', 'share')">${t.share}</button>` : ''}
+            <button class="sm" onclick="openDocModal('${d.id}')">${t.edit}</button>
+            <button class="sm danger" onclick="deleteDoc('${d.id}')">${t.delete}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  applySettings();
+  initDB().then(loadData);
+</script>
+</body>
+</html>

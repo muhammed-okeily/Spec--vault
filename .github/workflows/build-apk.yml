@@ -24,11 +24,43 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Python & Pillow
+        run: pip install pillow
+
       - name: Install dependencies & Add Android
         run: |
           npm install
           npx cap add android
           npx cap sync android
+
+      - name: Apply App Icon (icon.png)
+        run: |
+          python3 -c '
+          from PIL import Image
+          import os
+
+          src = "icon.png"
+          if os.path.exists(src):
+              img = Image.open(src).convert("RGBA")
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
+              res_dir = "android/app/src/main/res"
+              for folder, px in sizes.items():
+                  out_dir = os.path.join(res_dir, folder)
+                  os.makedirs(out_dir, exist_ok=True)
+                  resized = img.resize((px, px), Image.Resampling.LANCZOS)
+                  resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+                  resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+                  resized.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+              print("App icons generated successfully.")
+          else:
+              print("icon.png not found, keeping default icon.")
+          '
 
       - name: Build Debug APK
         run: |
@@ -41,4 +73,3 @@ jobs:
         with:
           name: SpecVault-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          

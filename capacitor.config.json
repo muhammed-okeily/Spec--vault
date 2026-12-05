@@ -1,0 +1,9 @@
+{
+  "appId": "com.mohamed.specvault",
+  "appName": "SpecVault",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}
